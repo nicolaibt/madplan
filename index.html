@@ -62,6 +62,13 @@ input[type=text],input[type=date],input[type=search],select{min-height:44px;bord
 .bar label{display:grid;gap:4px;font-size:13px;color:var(--hmute)}
 .bar input{background:#fff;color:#16241b;border-color:#fff}
 .bar button:not(.btn-main){background:transparent;color:var(--htext);border-color:var(--hline)}
+.news{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:18px;padding:8px 8px 8px 16px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid var(--hline);max-width:720px}
+.news b{color:var(--htext)}.news span{flex:1 1 260px;color:var(--htext)}
+.news button{min-height:40px;background:transparent;color:var(--htext);border-color:var(--hline);font-size:14px}
+.srv{display:flex;align-items:center;gap:10px;margin:16px 0 4px;padding:8px 8px 8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;width:max-content;max-width:100%}
+.srv span{font-weight:600;margin-right:6px}.srv b{min-width:2ch;text-align:center;font-size:20px}
+.srv button{width:44px;padding:0;font-size:22px;line-height:1}.srv button:disabled{opacity:.35}
+#recbody .cl{margin:0 0 18px}#recbody .cl h3{margin:16px 0 2px}#recbody .cl small{color:var(--mute)}
 .msg{font-size:14px;color:var(--htext);margin-top:10px;min-height:1em}
 </style>
 <header class="band top"><div class="wrap">
@@ -73,6 +80,7 @@ input[type=text],input[type=date],input[type=search],select{min-height:44px;bord
     <button data-act="copy">Kopiér planen</button>
     <button data-act="clear">Ryd planen</button>
   </div>
+  <div id="news"></div>
   <div class="msg" id="msg" role="status"></div>
 </div></header>
 
@@ -159,7 +167,7 @@ td input[type=checkbox]{width:20px;height:20px;accent-color:var(--leaf)}
 .foot .sig::before,.foot .sig::after{content:"";display:inline-block;width:36px;height:1px;background:var(--line);vertical-align:middle;margin:0 14px}
 .foot p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 </style>
-<footer class="band foot"><div class="sig">Lavet af Nicolai</div><p>Madplan for 14 dage, 2026</p></footer>
+<footer class="band foot"><div class="sig">Lavet af Nicolai</div><p>Madplan for 14 dage, 2026</p><p><button class="dl" data-act="log" id="verbtn">Se hvad der er nyt</button></p></footer>
 
 <style>
 .dl{background:none;border:0;padding:0;min-height:0;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:4px}
@@ -446,11 +454,32 @@ function renderPool(){
     <td>${d.custom?`<button data-act="delc" data-d="${esc(d.id)}">Slet</button>`:''}</td></tr>`).join('')+'</tbody>';
   if(!rows.length)$('#pool').innerHTML+='<tbody><tr><td colspan="6">Ingen retter matcher søgningen.</td></tr></tbody>';
 }
-function showRec(id){const d=byId(id);if(!d)return;const r=REC[id],q='https://www.google.com/search?q='+encodeURIComponent('opskrift '+d.n);
-  $('#recbody').innerHTML=`<h2>${esc(hy(d.n))}</h2><div class="meta"><span><i class="dot" style="background:${P[d.p][1]}"></i>${P[d.p][0]}</span><span>${TT[d.t]}</span>${r?'<span>Til ca. 4 personer</span>':''}</div>`+
-   (r?`<h3>Det skal du bruge</h3><ul>${r[0].split(';').map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3>Sådan gør du</h3><ol>${r[1].split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="small">En kort grundopskrift. Smag altid til undervejs.</p>`
+const toNum=n=>n==='½'?0.5:parseFloat(n.replace('½','').replace(',','.')||'0')+(n.endsWith('½')&&n!=='½'?0.5:0);
+const fmtNum=v=>{const w=Math.floor(v+1e-9),f=v-w;if(Math.abs(f-0.5)<0.01)return (w?String(w):'')+'½';if(f<0.01)return String(w);return String(Math.round(v*10)/10).replace('.',',')};
+function scaleQty(v,u,k){let x=v*k;
+  if(u==='kg'){if(x<1)return [Math.max(50,Math.round(x*1000/50)*50),'g'];return [Math.round(x*10)/10,'kg']}
+  if(u==='g'&&x>=1000)return [Math.round(x/100)/10,'kg'];if(u==='g')return [x>=100?Math.round(x/25)*25:Math.max(5,Math.round(x/5)*5),'g'];
+  if(u==='l'){if(x<1)return [Math.max(0.5,Math.round(x*20)/2),'dl'];return [Math.round(x*10)/10,'l']}
+  if(u==='dl'){if(x>=10)return [Math.round(x)/10,'l'];return [Math.max(0.5,Math.round(x*2)/2),'dl']}
+  return [Math.max(0.5,Math.round(x*2)/2),u]}
+const PL={dåser:'dåse',gulerødder:'gulerod',porrer:'porre',selleristængler:'selleristængel',æbler:'æble',poser:'pose',tortillas:'tortilla',burgerboller:'burgerbolle',auberginer:'aubergine',pølser:'pølse',skiver:'skive',koteletter:'kotelet',citroner:'citron',agurker:'agurk',løgene:'løget'};
+const SG={};for(const k in PL)SG[PL[k]]=k;Object.assign(SG,{høne:'høner',lammekølle:'lammekøller',pastinak:'pastinakker',fennikel:'fennikler',avocado:'avocadoer',rødkålshoved:'rødkålshoveder',hvidkål:'hvidkål'});
+const NB='(?![a-zæøåA-ZÆØÅ])';
+const fixLine=t=>t
+  .replace(/(½|\d+½) (æg|æggeblommer)(?![a-zæøå])/g,(m,n,w)=>Math.round(toNum(n)+0.01)+' '+w)
+  .replace(new RegExp('(^|[^\\d,½])(½|1|1½) ('+Object.keys(PL).join('|')+')'+NB,'g'),(m,pre,n,w)=>pre+n+' '+PL[w])
+  .replace(new RegExp('(^|[^\\d,])(\\d+½?|\\d+,\\d+) ('+Object.keys(SG).join('|')+')'+NB,'g'),(m,pre,n,w)=>toNum(n)>=2?pre+n+' '+SG[w]:m);
+const scaleLine=(t,k)=>k===1?t:fixLine(scaleLine0(t,k));
+const scaleStep=(t,k)=>k===1?t:fixLine(t
+  .replace(/(\d+(?:,\d+)?½?|½)(?![\d,°%])(\s*)(kg|g|dl|l|ml|tsk|spsk)(?![a-zæøåA-ZÆØÅ])/g,(m,n,sp,u)=>{const [x,u2]=scaleQty(toNum(n),u,k);return fmtNum(x)+(sp||' ')+u2})
+  .replace(/(\d+)(\s+)(flade bøffer|bøffer|plader)(?![a-zæøå])/g,(m,n,sp,w)=>{const x=Math.max(1,Math.round(+n*k));return x+sp+(x===1?({'flade bøffer':'flad bøf',bøffer:'bøf',plader:'plade'})[w]:w)}));
+const scaleLine0=(t,k)=>t.replace(/(\d+(?:,\d+)?½?|½)(?![\d,°%])(?:(\s*)(kg|g|dl|l|ml|tsk|spsk)(?![a-zæøåA-ZÆØÅ]))?/g,(m,n,sp,u)=>{const [x,u2]=scaleQty(toNum(n),u||'',k);return fmtNum(x)+(u?(sp||' ')+u2:'')});
+let curRec=null;
+function showRec(id){const d=byId(id);if(!d)return;curRec=id;const nP=S.servings||4,k=nP/4;const r=REC[id],q='https://www.google.com/search?q='+encodeURIComponent('opskrift '+d.n);
+  $('#recbody').innerHTML=`<h2>${esc(hy(d.n))}</h2><div class="meta"><span><i class="dot" style="background:${P[d.p][1]}"></i>${P[d.p][0]}</span><span>${TT[d.t]}</span></div>`+
+   (r?`<div class="srv"><span>Antal personer</span><button data-act="srv" data-n="-1" aria-label="Færre personer"${nP<=1?' disabled':''}>−</button><b aria-live="polite">${nP}</b><button data-act="srv" data-n="1" aria-label="Flere personer"${nP>=12?' disabled':''}>+</button></div><h3>Det skal du bruge</h3><ul>${r[0].split(';').map(x=>`<li>${esc(scaleLine(x,k))}</li>`).join('')}</ul>${nP!==4?'<p class="small">Mængderne er regnet om fra 4 personer og rundet af. Tider og temperaturer er de samme.</p>':''}<h3>Sådan gør du</h3><ol>${r[1].split('|').map(x=>`<li>${esc(scaleStep(x,k))}</li>`).join('')}</ol><p class="small">En kort grundopskrift. Smag altid til undervejs.</p>`
    :`<p>Der er ingen opskrift på dine egne retter i appen.</p>`)+`<p><a href="${q}" target="_blank" rel="noopener">Find flere opskrifter på nettet</a></p>`;
-  const dl=$('#rec');try{dl.showModal()}catch(e){dl.setAttribute('open','')}}
+  const dl=$('#rec');if(!dl.open){try{dl.showModal()}catch(e){dl.setAttribute('open','')}}}
 const PALS=[['urt','Krydderurt','#1f4d33','#d23f2c','#f1f5f1'],['blaabaer','Blåbær','#2f2a6e','#d9486f','#f3f2fa'],['havn','Havn','#0f5866','#e07a12','#edf5f6'],['roedbede','Rødbede','#6a1d3a','#c98a12','#f8f1f3'],['grafit','Grafit','#2a2d31','#d8432f','#f3f3f2'],['citron','Citron','#f4cf47','#2f6b4a','#fbf8ea']];
 function renderPals(){const cur=S.pal||'urt';const tc=document.querySelector('meta[name=theme-color]'),pp=PALS.find(p=>p[0]===cur);if(tc&&pp)tc.content=pp[2];if(cur==='urt')delete document.documentElement.dataset.pal;else document.documentElement.dataset.pal=cur;
   $('#pals').innerHTML=PALS.map(p=>`<button class="pal" data-act="pal" data-p="${p[0]}" aria-pressed="${p[0]===cur}" aria-label="Farvetema ${p[1]}" title="${p[1]}"><i style="background:linear-gradient(135deg,${p[2]} 0 48%,${p[3]} 48% 74%,${p[4]} 74%)"></i></button>`).join('')}
@@ -461,7 +490,7 @@ $('#ap').innerHTML=Object.entries(P).map(([k,v])=>`<option value="${k}">${v[0]}<
 $('#start').value=S.start;
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i,x=S.days[i];
-  if(a==='rec'){showRec(b.dataset.d);return}if(a==='pal'){S.pal=b.dataset.p;save();renderPals();return}if(a==='closerec'){$('#rec').close();return}
+  if(a==='rec'){showRec(b.dataset.d);return}if(a==='log'){showLog();return}if(a==='srv'){const n=b.dataset.n;S.servings=Math.min(12,Math.max(1,(S.servings||4)+(+n)));save();showRec(curRec);const nb=document.querySelector(`#recbody [data-act=srv][data-n="${n}"]`);if(nb&&!nb.disabled)nb.focus();return}if(a==='newsx'){S.seenVersion=APPV;save();renderNews();return}if(a==='pal'){S.pal=b.dataset.p;save();renderPals();return}if(a==='closerec'){$('#rec').close();return}
   if(a==='help'){openGuide();return}if(a==='gclose'){$('#guide').close();return}if(a==='gprev'){gGo(gi-1);return}if(a==='gnext'){if(gi>=gN-1)$('#guide').close();else gGo(gi+1);return}
   if(a==='gen'){generate()}
   else if(a==='clear'){S.days.forEach(x=>{x.dish=null;x.lock=false;x.skip=false;x.note=''});msg('')}
@@ -505,9 +534,21 @@ function openGuide(){const g=$('#guide');try{g.showModal()}catch(e){g.setAttribu
 $('#guide').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();gGo(gi+1)}if(e.key==='ArrowLeft'){e.preventDefault();gGo(gi-1)}});
 $('#guide').addEventListener('click',e=>{if(e.target.id==='guide')e.target.close()});
 $('#guide').addEventListener('close',()=>{if(!S.seenGuide){S.seenGuide=true;save()}});
+const CL=[
+  {v:'1.3',d:'5. december 2026',s:'Opskrifterne kan nu regnes om til det antal personer, I er.',items:['Opskrifterne kan regnes om til 1 til 12 personer. Tryk på + og − øverst i opskriften, så ændrer mængderne sig.','Mængderne i fremgangsmåden bliver også regnet om. Tider og temperaturer er de samme.','Appen husker, hvor mange personer du sidst valgte.']},
+  {v:'1.2',d:'5. december 2026',s:'21 nye danske retter, så der nu er 75 at vælge imellem.',items:['21 nye retter, bl.a. flæskesteg, skipperlabskovs, krebinetter, æbleflæsk, hønsefrikassé, tarteletter, fiskegratin og pasta carbonara. Der er nu 75 retter i alt.','Alle de nye retter har en opskrift.','Denne liste over ændringer.']},
+  {v:'1.1',d:'5. december 2026',items:['Madplanen kan lægges på hjemmeskærmen som en app og virker uden internet.','Nyt ikon med kokkehunden.']},
+  {v:'1.0',d:'5. december 2026',items:['Første version: plan for 14 dage, undtag og lås dage, hvem spiser med, opskrifter på alle retter, farvetemaer og vejledning.']}];
+const APPV=CL[0].v;
+$('#verbtn').textContent='Version '+APPV+', se hvad der er nyt';
+function showLog(){S.seenVersion=APPV;save();renderNews();
+  $('#recbody').innerHTML='<h2>Hvad er nyt</h2>'+CL.map(c=>`<div class="cl"><h3>Version ${esc(c.v)}</h3><small>${esc(c.d)}</small><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+  const dl=$('#rec');try{dl.showModal()}catch(e){dl.setAttribute('open','')}}
+function renderNews(){const n=$('#news');if(S.seenGuide&&S.seenVersion!==APPV){n.innerHTML=`<div class="news"><span><b>Nyt i version ${esc(APPV)}:</b> ${esc(CL[0].s||CL[0].items[0])}</span><button data-act="log">Se alt nyt</button><button data-act="newsx" aria-label="Skjul">Skjul</button></div>`}else n.innerHTML=''}
+if(!S.seenGuide&&!S.seenVersion)S.seenVersion=APPV;
 if(!S.days.some(x=>x.dish))generate();
 else S.days.forEach((x,i)=>{if(x.dish&&!byId(x.dish)){x.dish=pick(i);x.lock=false}});
-render();
+render();renderNews();
 if(!S.seenGuide)openGuide();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
