@@ -69,13 +69,18 @@ input[type=text],input[type=date],input[type=search],select{min-height:44px;bord
 .srv span{font-weight:600;margin-right:6px}.srv b{min-width:2ch;text-align:center;font-size:20px}
 .srv button{width:44px;padding:0;font-size:22px;line-height:1}.srv button:disabled{opacity:.35}
 #recbody .cl{margin:0 0 18px}#recbody .cl h3{margin:16px 0 2px}#recbody .cl small{color:var(--mute)}
+.seglab{display:grid;gap:4px;font-size:13px;color:var(--hmute)}
+.seg{display:flex;background:#fff;border-radius:10px;padding:3px;gap:2px}
+.bar .seg button{min-height:38px;width:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#16241b;font-size:16px}
+.bar .seg button[aria-pressed=true]{background:var(--tom);color:var(--on)}
 .msg{font-size:14px;color:var(--htext);margin-top:10px;min-height:1em}
 </style>
 <header class="band top"><div class="wrap">
   <div class="hrow"><h1>Hvad skal vi have til aftensmad?</h1><div class="htools"><button class="help" data-act="help"><span aria-hidden="true">?</span>Vejledning</button><div class="pals" id="pals" role="group" aria-label="Farvetema"></div></div></div>
-  <p>En plan for de næste 14 dage. Undtag de dage, hvor I spiser ude, lås de retter I gerne vil beholde, og lav en ny plan for resten. Tryk på en ret for at se opskriften.</p>
+  <p>En plan for <span id="plen">de næste 2 uger</span>. Undtag de dage, hvor I spiser ude, lås de retter I gerne vil beholde, og lav en ny plan for resten. Tryk på en ret for at se opskriften.</p>
   <div class="bar">
     <label>Første dag<input type="date" id="start"></label>
+    <div class="seglab"><span id="seglbl">Antal uger</span><div class="seg" id="seg" role="group" aria-labelledby="seglbl"></div></div>
     <button class="btn-main" data-act="gen">Lav ny plan</button>
     <button data-act="copy">Kopiér planen</button>
     <button data-act="clear">Ryd planen</button>
@@ -137,7 +142,11 @@ input[type=text],input[type=date],input[type=search],select{min-height:44px;bord
 </div></section>
 
 <style>
-.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.tools input{flex:1 1 240px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}.tools input{flex:1 1 240px}
+#pooltog{display:inline-flex;align-items:center;gap:10px}
+.chev{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+#pooltog[aria-expanded=true] .chev{transform:translateY(2px) rotate(-135deg)}
+#poolhint{margin:0 0 12px;min-height:1.2em}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:13px;color:var(--mute);font-weight:600}
@@ -150,8 +159,9 @@ td input[type=checkbox]{width:20px;height:20px;accent-color:var(--leaf)}
 <section class="band"><div class="wrap sec">
   <h2>Puljen af retter</h2>
   <p>Fjern fluebenet, hvis en ret slet ikke skal med. Tryk på en persons navn ud for en ret for at markere, at personen ikke kan lide netop den.</p>
-  <div class="tools"><input type="search" id="q" placeholder="Søg efter en ret" aria-label="Søg efter en ret"></div>
-  <div class="scroll"><table class="stack" id="pool"></table></div>
+  <div class="tools"><input type="search" id="q" placeholder="Søg efter en ret" aria-label="Søg efter en ret"><button id="pooltog" data-act="pooltog" aria-expanded="false" aria-controls="poolwrap"><span id="pooltxt">Vis alle retter</span><i class="chev" aria-hidden="true"></i></button></div>
+  <p class="small" id="poolhint" role="status"></p>
+  <div class="scroll" id="poolwrap" hidden><table class="stack" id="pool"></table></div>
   <form class="add" id="addform">
     <input type="text" id="an" placeholder="Egen ret, f.eks. Mormors kyllingegryde" aria-label="Navn på ret" required>
     <select id="ap" aria-label="Type"></select>
@@ -167,7 +177,7 @@ td input[type=checkbox]{width:20px;height:20px;accent-color:var(--leaf)}
 .foot .sig::before,.foot .sig::after{content:"";display:inline-block;width:36px;height:1px;background:var(--line);vertical-align:middle;margin:0 14px}
 .foot p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 </style>
-<footer class="band foot"><div class="sig">Lavet af Nicolai</div><p>Madplan for 14 dage, 2026</p><p><button class="dl" data-act="log" id="verbtn">Se hvad der er nyt</button></p></footer>
+<footer class="band foot"><div class="sig">Lavet af Nicolai</div><p>Madplan for op til 4 uger, 2026</p><p><button class="dl" data-act="log" id="verbtn">Se hvad der er nyt</button></p></footer>
 
 <style>
 .dl{background:none;border:0;padding:0;min-height:0;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:4px}
@@ -227,9 +237,9 @@ dialog#guide::backdrop{background:rgba(10,25,15,.6)}
  <div class="ghead"><h2>Sådan bruger du madplanen</h2><button class="gx" data-act="gclose" aria-label="Luk vejledningen">×</button></div>
  <div id="gtrack">
   <section class="gs"><div class="gfig"><div class="gweek"><div><b>Man</b>Frikadeller</div><div><b>Tir</b>Laks i ovn</div><div><b>Ons</b>Tacos</div><div><b>Tor</b>Kylling i karry</div><div class="x"><b>Fre</b>Ude</div><div><b>Lør</b>Pizza</div><div><b>Søn</b>Oksesteg</div></div></div>
-   <h3>Aftensmad til 14 dage</h3><p>Madplanen finder retter til de næste to uger. Den sørger for, at det ikke bliver det samme for tit, og at to ens retter ikke kommer lige efter hinanden. Du kan altid lave om på den. Stryg til siden eller tryk på Næste.</p></section>
+   <h3>Aftensmad til op til 4 uger</h3><p>Madplanen finder retter til 1, 2, 3 eller 4 uger ad gangen. Den sørger for, at det ikke bliver det samme for tit, og at to ens retter ikke kommer lige efter hinanden. Du kan altid lave om på den. Stryg til siden eller tryk på Næste.</p></section>
   <section class="gs"><div class="gfig"><div class="gbar"><span class="gd">7. dec 2026</span><button class="btn-main hl" tabindex="-1">Lav ny plan</button><button class="gh" tabindex="-1">Kopiér planen</button></div></div>
-   <h3>Lav en ny plan</h3><p>Vælg den første dag og tryk på <b>Lav ny plan</b>. Alle dage får en ny ret, undtagen dem du har låst eller undtaget.</p></section>
+   <h3>Lav en ny plan</h3><p>Vælg den første dag og hvor mange uger planen skal dække, og tryk på <b>Lav ny plan</b>. Alle dage får en ny ret, undtagen dem du har låst eller undtaget.</p></section>
   <section class="gs"><div class="gfig"><article class="day skip"><div class="dh"><b>Lørdag</b><span>12. dec</span></div><div class="dish none">Ingen madlavning</div><input type="text" value="Fødselsdag hos Lone" tabindex="-1" aria-hidden="true"><div class="acts"><button class="hl" aria-pressed="true" tabindex="-1">Undtaget</button></div></article></div>
    <h3>Spiser I ude?</h3><p>Tryk på <b>Undtag</b> på den dag. Så laver planen ikke mad til den dag, og du kan skrive en lille note. Tryk igen, hvis planerne ændrer sig.</p></section>
   <section class="gs"><div class="gfig"><article class="day"><div class="dh"><b>Onsdag</b><span>9. dec</span></div><div class="dish dl">Boller i karry</div><div class="meta"><span><i class="dot" style="background:#d98a8a"></i>Svin</span><span>Normal</span></div><select tabindex="-1" aria-hidden="true"><option>Vælg selv…</option></select><div class="acts"><button tabindex="-1">Undtag</button><button class="hl" tabindex="-1">Ny ret</button><button class="hl" tabindex="-1">Lås</button></div></article></div>
@@ -239,7 +249,7 @@ dialog#guide::backdrop{background:rgba(10,25,15,.6)}
   <section class="gs"><div class="gfig"><div class="gperson"><div class="gn">Far</div><div class="chips"><button class="chip" tabindex="-1">svin</button><button class="chip" aria-pressed="true" tabindex="-1">fisk</button><button class="chip hl" aria-pressed="true" tabindex="-1">svampe</button><button class="chip" tabindex="-1">ost</button><button class="chip" tabindex="-1">stærkt</button></div></div></div>
    <h3>Hvem spiser med?</h3><p>Længere nede på siden er der en boks til hver person. Tryk på det, personen ikke kan lide, så det bliver rødt. Planen vælger så kun retter, som alle kan lide. Du kan tilføje og fjerne personer.</p></section>
   <section class="gs"><div class="gfig"><div class="grow"><span class="gcheck">✓</span><span class="nm">Gullasch med kartoffelmos</span><button class="chip" tabindex="-1">Mor</button><button class="chip hl" aria-pressed="true" tabindex="-1">Far</button></div><div class="grow"><span class="gcheck off hl"></span><span class="nm" style="color:var(--mute);text-decoration:line-through">Stjerneskud</span><button class="chip" tabindex="-1">Mor</button><button class="chip" tabindex="-1">Far</button></div></div>
-   <h3>Retterne</h3><p>Nederst er listen over alle retter. Fjern fluebenet, hvis en ret aldrig skal med. Tryk på et navn ud for en ret, hvis netop den person ikke kan lide den. Allernederst kan du tilføje dine egne retter.</p></section>
+   <h3>Retterne</h3><p>Nederst er listen over alle retter. Fjern fluebenet, hvis en ret aldrig skal med. Tryk på et navn ud for en ret, hvis netop den person ikke kan lide den. Tryk på <b>Vis alle retter</b> for at folde listen ud, eller søg direkte. Allernederst kan du tilføje dine egne retter.</p></section>
   <section class="gs"><div class="gfig"><div class="gpals"><i style="background:linear-gradient(135deg,#1f4d33 0 48%,#d23f2c 48% 74%,#f1f5f1 74%)"></i><i style="background:linear-gradient(135deg,#2f2a6e 0 48%,#d9486f 48% 74%,#f3f2fa 74%)"></i><i style="background:linear-gradient(135deg,#0f5866 0 48%,#e07a12 48% 74%,#edf5f6 74%)"></i><i style="background:linear-gradient(135deg,#f4cf47 0 48%,#2f6b4a 48% 74%,#fbf8ea 74%)"></i></div><div class="gbar"><button class="gh hl" tabindex="-1">Kopiér planen</button></div></div>
    <h3>Farver og deling</h3><p>Med de små cirkler øverst kan du vælge farver. <b>Kopiér planen</b> kopierer hele planen, så du kan sætte den ind i en besked eller i Noter. Alt bliver gemt på denne enhed, så planen er der, næste gang du åbner den.</p></section>
  </div>
@@ -387,6 +397,9 @@ try{S=JSON.parse(localStorage.getItem('madplan-v1'))}catch(e){}
 if(!S||!Array.isArray(S.days)){S={start:nextMon(),days:Array.from({length:14},()=>({dish:null,skip:false,note:'',lock:false})),
   members:[{id:uid(),name:'Mig',tags:[],dishes:[]},{id:uid(),name:'Kræsen (eksempel)',tags:['fisk','svampe','stærkt'],dishes:['gule']}],
   mode:'strict',quick:true,off:[],custom:[]};}
+if(!S.weeks)S.weeks=2;while(S.days.length<28)S.days.push({dish:null,skip:false,note:'',lock:false});
+const ND=()=>S.weeks*7;
+let poolOpen=false;
 const save=()=>{try{localStorage.setItem('madplan-v1',JSON.stringify(S))}catch(e){}};
 const all=()=>BASE.concat(S.custom);
 const byId=id=>all().find(d=>d.id===id);
@@ -399,8 +412,8 @@ let fresh=new Set();
 
 function pick(i){
   const D=S.days,pool=all().filter(allowed);
-  const dOf=j=>{const x=D[j];return x&&!x.skip&&x.dish?byId(x.dish)||null:null};
-  const used=new Set(D.map((x,j)=>j!==i&&!x.skip&&x.dish).filter(Boolean));
+  const dOf=j=>{const x=j<ND()&&D[j];return x&&!x.skip&&x.dish?byId(x.dish)||null:null};
+  const used=new Set(D.map((x,j)=>j!==i&&j<ND()&&!x.skip&&x.dish).filter(Boolean));
   const prev=dOf(i-1)?.p,next=dOf(i+1)?.p,w0=Math.floor(i/7)*7;
   const famsIn=(a,b)=>{const s=new Set();for(let j=a;j<=b;j++){if(j===i)continue;const d=dOf(j);if(d)fam(d).forEach(f=>s.add(f))}return s};
   const near2=famsIn(i-2,i+2),near1=famsIn(i-1,i+1),wk=famsIn(w0,w0+6);
@@ -414,13 +427,13 @@ function pick(i){
     for(let k=0;k<c.length;k++){r-=wts[k];if(r<=0)return c[k].id}return c[c.length-1].id}
   return null;
 }
-function generate(){let miss=0;S.days.forEach((x,i)=>{if(!x.skip&&!x.lock){x.dish=null}});
-  S.days.forEach((x,i)=>{if(!x.skip&&!x.lock){x.dish=pick(i);fresh.add(i);if(!x.dish)miss++}});
+function generate(){let miss=0;const N=ND();S.days.forEach((x,i)=>{if(i<N&&!x.skip&&!x.lock){x.dish=null}});
+  S.days.forEach((x,i)=>{if(i<N&&!x.skip&&!x.lock){x.dish=pick(i);fresh.add(i);if(!x.dish)miss++}});
   msg(miss?'Der var ikke nok retter, der passer til alle. Prøv at fjerne nogle fravalg eller tilføj flere retter.':'');}
 
 function renderPlan(){
   let h='';
-  for(let w=0;w<2;w++){const d0=dateOf(w*7),d6=dateOf(w*7+6);
+  for(let w=0;w<S.weeks;w++){const d0=dateOf(w*7),d6=dateOf(w*7+6);
     h+=`<section class="wk"><h2>Uge ${wkno(d0)}<small>${d0.getDate()}. ${MN[d0.getMonth()]} til ${d6.getDate()}. ${MN[d6.getMonth()]}</small></h2><div class="grid">`;
     for(let i=w*7;i<w*7+7;i++){const x=S.days[i],dt=dateOf(i),d=x.dish&&byId(x.dish);
       let body;
@@ -442,10 +455,10 @@ function renderPeople(){
   document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===S.mode);
   $('#quick').checked=S.quick;
   const n=all().filter(allowed).length;
-  $('#poolcount').textContent=`${n} af ${all().length} retter passer med de nuværende valg.`+(n<14?' Det er færre end 14, så nogle retter kan komme igen.':'');
+  $('#poolcount').textContent=`${n} af ${all().length} retter passer med de nuværende valg.`+(n<ND()?` Det er færre end ${ND()}, så nogle retter kan komme igen.`:'');
 }
 function renderPool(){
-  const q=$('#q').value.trim().toLowerCase();
+  const q=$('#q').value.trim().toLowerCase(),qq=$('#q').value.trim();
   const rows=all().filter(d=>!q||d.n.toLowerCase().includes(q)||P[d.p][0].toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'da'));
   $('#pool').innerHTML=`<thead><tr><th>Med</th><th>Ret</th><th>Type</th><th>Tid</th><th>Ikke for</th><th></th></tr></thead><tbody>`+
     rows.map(d=>`<tr class="${S.off.includes(d.id)?'off':''}"><td><input type="checkbox" data-on="${esc(d.id)}" ${S.off.includes(d.id)?'':'checked'} aria-label="${esc(d.n)} med i puljen"></td><td class="nm"><button class="dl" data-act="rec" data-d="${esc(d.id)}">${esc(hy(d.n))}</button></td>
@@ -453,6 +466,8 @@ function renderPool(){
     <td><div class="chips">${S.members.map(m=>`<button class="chip" data-act="dd" data-id="${m.id}" data-d="${esc(d.id)}" aria-pressed="${m.dishes.includes(d.id)}">${esc(m.name)}</button>`).join('')}</div></td>
     <td>${d.custom?`<button data-act="delc" data-d="${esc(d.id)}">Slet</button>`:''}</td></tr>`).join('')+'</tbody>';
   if(!rows.length)$('#pool').innerHTML+='<tbody><tr><td colspan="6">Ingen retter matcher søgningen.</td></tr></tbody>';
+  const open=poolOpen||!!q;$('#poolwrap').hidden=!open;$('#pooltog').setAttribute('aria-expanded',String(poolOpen));$('#pooltxt').textContent=poolOpen?'Skjul listen':`Vis alle ${all().length} retter`;
+  $('#poolhint').textContent=q?(rows.length?`${rows.length} ${rows.length===1?'ret matcher':'retter matcher'} “${qq}”.`:''):(poolOpen?'':'Listen er foldet sammen. Søg efter en ret, eller fold listen ud.');
 }
 const toNum=n=>n==='½'?0.5:parseFloat(n.replace('½','').replace(',','.')||'0')+(n.endsWith('½')&&n!=='½'?0.5:0);
 const fmtNum=v=>{const w=Math.floor(v+1e-9),f=v-w;if(Math.abs(f-0.5)<0.01)return (w?String(w):'')+'½';if(f<0.01)return String(w);return String(Math.round(v*10)/10).replace('.',',')};
@@ -483,14 +498,15 @@ function showRec(id){const d=byId(id);if(!d)return;curRec=id;const nP=S.servings
 const PALS=[['urt','Krydderurt','#1f4d33','#d23f2c','#f1f5f1'],['blaabaer','Blåbær','#2f2a6e','#d9486f','#f3f2fa'],['havn','Havn','#0f5866','#e07a12','#edf5f6'],['roedbede','Rødbede','#6a1d3a','#c98a12','#f8f1f3'],['grafit','Grafit','#2a2d31','#d8432f','#f3f3f2'],['citron','Citron','#f4cf47','#2f6b4a','#fbf8ea']];
 function renderPals(){const cur=S.pal||'urt';const tc=document.querySelector('meta[name=theme-color]'),pp=PALS.find(p=>p[0]===cur);if(tc&&pp)tc.content=pp[2];if(cur==='urt')delete document.documentElement.dataset.pal;else document.documentElement.dataset.pal=cur;
   $('#pals').innerHTML=PALS.map(p=>`<button class="pal" data-act="pal" data-p="${p[0]}" aria-pressed="${p[0]===cur}" aria-label="Farvetema ${p[1]}" title="${p[1]}"><i style="background:linear-gradient(135deg,${p[2]} 0 48%,${p[3]} 48% 74%,${p[4]} 74%)"></i></button>`).join('')}
-const render=()=>{save();renderPals();renderPlan();renderPeople();renderPool()};
+function renderWeeks(){$('#seg').innerHTML=[1,2,3,4].map(w=>`<button data-act="weeks" data-w="${w}" aria-pressed="${w===S.weeks}" aria-label="${w} ${w===1?'uge':'uger'}">${w}</button>`).join('');$('#plen').textContent=S.weeks===1?'den næste uge':'de næste '+S.weeks+' uger'}
+const render=()=>{save();renderWeeks();renderPals();renderPlan();renderPeople();renderPool()};
 const M=id=>S.members.find(m=>m.id===id);
 
 $('#ap').innerHTML=Object.entries(P).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#start').value=S.start;
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i,x=S.days[i];
-  if(a==='rec'){showRec(b.dataset.d);return}if(a==='log'){showLog();return}if(a==='srv'){const n=b.dataset.n;S.servings=Math.min(12,Math.max(1,(S.servings||4)+(+n)));save();showRec(curRec);const nb=document.querySelector(`#recbody [data-act=srv][data-n="${n}"]`);if(nb&&!nb.disabled)nb.focus();return}if(a==='newsx'){S.seenVersion=APPV;save();renderNews();return}if(a==='pal'){S.pal=b.dataset.p;save();renderPals();return}if(a==='closerec'){$('#rec').close();return}
+  if(a==='rec'){showRec(b.dataset.d);return}if(a==='log'){showLog();return}if(a==='pooltog'){poolOpen=!poolOpen;renderPool();return}if(a==='weeks'){S.weeks=+b.dataset.w;for(let j=0;j<ND();j++){const y=S.days[j];if(!y.skip&&!y.dish){y.dish=pick(j);fresh.add(j)}}render();return}if(a==='srv'){const n=b.dataset.n;S.servings=Math.min(12,Math.max(1,(S.servings||4)+(+n)));save();showRec(curRec);const nb=document.querySelector(`#recbody [data-act=srv][data-n="${n}"]`);if(nb&&!nb.disabled)nb.focus();return}if(a==='newsx'){S.seenVersion=APPV;save();renderNews();return}if(a==='pal'){S.pal=b.dataset.p;save();renderPals();return}if(a==='closerec'){$('#rec').close();return}
   if(a==='help'){openGuide();return}if(a==='gclose'){$('#guide').close();return}if(a==='gprev'){gGo(gi-1);return}if(a==='gnext'){if(gi>=gN-1)$('#guide').close();else gGo(gi+1);return}
   if(a==='gen'){generate()}
   else if(a==='clear'){S.days.forEach(x=>{x.dish=null;x.lock=false;x.skip=false;x.note=''});msg('')}
@@ -502,7 +518,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='tag'){const m=M(b.dataset.id),t=b.dataset.t;m.tags=m.tags.includes(t)?m.tags.filter(z=>z!==t):m.tags.concat(t)}
   else if(a==='dd'){const m=M(b.dataset.id),d=b.dataset.d;m.dishes=m.dishes.includes(d)?m.dishes.filter(z=>z!==d):m.dishes.concat(d)}
   else if(a==='delc'){S.custom=S.custom.filter(d=>d.id!==b.dataset.d);S.days.forEach(x=>{if(x.dish===b.dataset.d){x.dish=null;x.lock=false}})}
-  else if(a==='copy'){const txt=S.days.map((x,i)=>{const dt=dateOf(i),d=x.dish&&byId(x.dish);return `${DN[dt.getDay()]} ${dt.getDate()}. ${MN[dt.getMonth()]}: ${x.skip?('Undtaget'+(x.note?' ('+x.note+')':'')):(d?d.n:'Ingen ret')}`}).join('\n');
+  else if(a==='copy'){const txt=S.days.slice(0,ND()).map((x,i)=>{const dt=dateOf(i),d=x.dish&&byId(x.dish);return `${DN[dt.getDay()]} ${dt.getDate()}. ${MN[dt.getMonth()]}: ${x.skip?('Undtaget'+(x.note?' ('+x.note+')':'')):(d?d.n:'Ingen ret')}`}).join('\n');
     navigator.clipboard.writeText(txt).then(()=>msg('Planen er kopieret.'),()=>msg('Kopiering blev afvist af browseren. Markér planen og kopiér den selv.'));return}
   render();
 });
@@ -535,6 +551,7 @@ $('#guide').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDef
 $('#guide').addEventListener('click',e=>{if(e.target.id==='guide')e.target.close()});
 $('#guide').addEventListener('close',()=>{if(!S.seenGuide){S.seenGuide=true;save()}});
 const CL=[
+  {v:'1.4',d:'6. december 2026',s:'Du kan nu vælge, om planen skal dække 1, 2, 3 eller 4 uger.',items:['Vælg 1, 2, 3 eller 4 uger øverst ved siden af datoen. Nye dage får en ret med det samme, og de andre dage bliver, som de er.','Listen over alle retter er foldet sammen, så siden er kortere. Søgningen virker stadig uden at folde listen ud.']},
   {v:'1.3',d:'5. december 2026',s:'Opskrifterne kan nu regnes om til det antal personer, I er.',items:['Opskrifterne kan regnes om til 1 til 12 personer. Tryk på + og − øverst i opskriften, så ændrer mængderne sig.','Mængderne i fremgangsmåden bliver også regnet om. Tider og temperaturer er de samme.','Appen husker, hvor mange personer du sidst valgte.']},
   {v:'1.2',d:'5. december 2026',s:'21 nye danske retter, så der nu er 75 at vælge imellem.',items:['21 nye retter, bl.a. flæskesteg, skipperlabskovs, krebinetter, æbleflæsk, hønsefrikassé, tarteletter, fiskegratin og pasta carbonara. Der er nu 75 retter i alt.','Alle de nye retter har en opskrift.','Denne liste over ændringer.']},
   {v:'1.1',d:'5. december 2026',items:['Madplanen kan lægges på hjemmeskærmen som en app og virker uden internet.','Nyt ikon med kokkehunden.']},
